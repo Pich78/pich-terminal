@@ -101,6 +101,17 @@ button.danger:hover {
     word-wrap: break-word;
 }
 
+/* Terminal text colors */
+.term-sent {
+    color: #33ff33;
+    /* Green for sent text */
+}
+
+.term-received {
+    color: #ffcc00;
+    /* Yellow for received text */
+}
+
 #hidden-input {
     position: absolute;
     opacity: 0;

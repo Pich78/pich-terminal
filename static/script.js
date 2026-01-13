@@ -82,9 +82,8 @@ ws.onmessage = (event) => {
     const msg = JSON.parse(event.data);
 
     if (msg.type === 'data') {
-        // Append Serial Data
-        termOutput.innerText += msg.content;
-        termWrapper.scrollTop = termWrapper.scrollHeight;
+        // Append Serial Data (received - yellow)
+        appendToTerminal(msg.content, 'received');
     }
     else if (msg.type === 'status') {
         // Update Status Bar
@@ -95,6 +94,15 @@ ws.onmessage = (event) => {
         toggleUI(msg.state);
     }
 };
+
+// Helper function to append colored text to terminal
+function appendToTerminal(text, type) {
+    const span = document.createElement('span');
+    span.className = type === 'sent' ? 'term-sent' : 'term-received';
+    span.textContent = text;
+    termOutput.appendChild(span);
+    termWrapper.scrollTop = termWrapper.scrollHeight;
+}
 
 // --- UI Interaction ---
 
@@ -135,7 +143,7 @@ btnDisconnect.onclick = () => {
 };
 
 btnClear.onclick = () => {
-    termOutput.innerText = "";
+    termOutput.innerHTML = "";
 };
 
 btnRefresh.onclick = async () => {
@@ -167,9 +175,8 @@ termWrapper.addEventListener('click', () => {
 // Capture Typing (Direct Mode)
 hiddenInput.addEventListener('input', (e) => {
     if (sendMode === 'direct' && e.inputType === 'insertText' && e.data) {
-        // Local echo - show typed character in terminal
-        termOutput.innerText += e.data;
-        termWrapper.scrollTop = termWrapper.scrollHeight;
+        // Local echo - show typed character in terminal (sent - green)
+        appendToTerminal(e.data, 'sent');
 
         ws.send(JSON.stringify({
             command: "send",
@@ -183,9 +190,8 @@ hiddenInput.addEventListener('input', (e) => {
 hiddenInput.addEventListener('keydown', (e) => {
     if (sendMode === 'direct') {
         if (e.key === 'Enter') {
-            // Local echo - show newline in terminal
-            termOutput.innerText += '\n';
-            termWrapper.scrollTop = termWrapper.scrollHeight;
+            // Local echo - show newline in terminal (sent - green)
+            appendToTerminal('\n', 'sent');
 
             const lineEnding = lineEndingSelect.value;
             ws.send(JSON.stringify({ command: "send", text: lineEnding }));
@@ -193,8 +199,14 @@ hiddenInput.addEventListener('keydown', (e) => {
         // Note: Backspace handling on local echo vs remote device varies. 
         // Usually you send ASCII DEL (127) or BS (8).
         else if (e.key === 'Backspace') {
-            // Local echo - remove last character from terminal
-            termOutput.innerText = termOutput.innerText.slice(0, -1);
+            // Remove last character from terminal (find last text node)
+            const lastChild = termOutput.lastChild;
+            if (lastChild && lastChild.textContent) {
+                lastChild.textContent = lastChild.textContent.slice(0, -1);
+                if (lastChild.textContent === '') {
+                    termOutput.removeChild(lastChild);
+                }
+            }
             termWrapper.scrollTop = termWrapper.scrollHeight;
 
             ws.send(JSON.stringify({ command: "send", text: "\b" }));
@@ -208,6 +220,9 @@ function sendCommand() {
     const text = commandInput.value;
     if (text) {
         const lineEnding = lineEndingSelect.value;
+        // Show sent command in terminal (sent - green)
+        appendToTerminal(text + '\n', 'sent');
+
         ws.send(JSON.stringify({
             command: "send",
             text: text + lineEnding
