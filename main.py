@@ -1,0 +1,135 @@
+import sys
+import asyncio
+import serial
+import serial.tools.list_ports
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from threading import Thread
+
+app = FastAPI()
+
+# Mount the static folder to serve CSS and JS
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="static")
+
+# --- Serial Manager ---
+class SerialHandler:
+    def __init__(self):
+        self.ser = None
+        self.is_reading = False
+        self.loop = None # Reference to the main event loop
+
+    def get_ports(self):
+        return [p.device for p in serial.tools.list_ports.comports()]
+
+    def connect(self, port, baudrate):
+        if self.ser and self.ser.is_open:
+            self.ser.close()
+        
+        try:
+            self.ser = serial.Serial(port, baudrate, timeout=0.1)
+            self.is_reading = True
+            self.loop = asyncio.get_event_loop()
+            
+            # Start background thread for reading
+            t = Thread(target=self.read_serial_data, daemon=True)
+            t.start()
+            return True, f"Connected to {port}"
+        except Exception as e:
+            return False, str(e)
+
+    def disconnect(self):
+        self.is_reading = False
+        if self.ser and self.ser.is_open:
+            self.ser.close()
+        return "Disconnected"
+
+    def write(self, data):
+        if self.ser and self.ser.is_open:
+            try:
+                self.ser.write(data.encode('utf-8'))
+            except Exception as e:
+                print(f"Write error: {e}")
+
+    def read_serial_data(self):
+        """ Runs in a separate thread to avoid blocking FastAPI """
+        while self.is_reading and self.ser and self.ser.is_open:
+            try:
+                if self.ser.in_waiting > 0:
+                    data = self.ser.read(self.ser.in_waiting).decode('utf-8', errors='replace')
+                    # Send data to all connected websockets via the main async loop
+                    if data:
+                        asyncio.run_coroutine_threadsafe(manager.broadcast(data), self.loop)
+            except Exception as e:
+                print(f"Read Error: {e}")
+                self.is_reading = False
+                break
+            
+            # Sleep briefly to reduce CPU usage
+            import time
+            time.sleep(0.01)
+
+# --- WebSocket Manager ---
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: list[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: str):
+        # This sends serial data to the browser
+        for connection in self.active_connections:
+            await connection.send_json({"type": "data", "content": message})
+
+    async def send_status(self, websocket: WebSocket, message: str):
+        await websocket.send_json({"type": "status", "content": message})
+
+# Initialize Globals
+serial_handler = SerialHandler()
+manager = ConnectionManager()
+
+# --- Routes ---
+
+@app.get("/")
+async def get(request: Request):
+    # Pass initial list of ports to the template
+    return templates.TemplateResponse("index.html", {"request": request, "ports": serial_handler.get_ports()})
+
+@app.get("/api/ports")
+async def get_ports():
+    return {"ports": serial_handler.get_ports()}
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            # Wait for commands from the frontend
+            data = await websocket.receive_json()
+            
+            command = data.get("command")
+            
+            if command == "connect":
+                port = data.get("port")
+                baud = int(data.get("baud"))
+                success, msg = serial_handler.connect(port, baud)
+                await manager.send_status(websocket, msg)
+                await websocket.send_json({"type": "connection_state", "state": success})
+
+            elif command == "disconnect":
+                msg = serial_handler.disconnect()
+                await manager.send_status(websocket, msg)
+                await websocket.send_json({"type": "connection_state", "state": False})
+
+            elif command == "send":
+                text = data.get("text")
+                serial_handler.write(text)
+
+    except WebSocketDisconnect:
+        manager.disconnect()

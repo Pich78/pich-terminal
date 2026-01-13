@@ -1,0 +1,128 @@
+// Native WebSocket connection
+const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+const ws = new WebSocket(`${protocol}://${window.location.host}/ws`);
+
+// DOM Elements
+const termWrapper = document.getElementById('terminal-wrapper');
+const termOutput = document.getElementById('terminal-output');
+const hiddenInput = document.getElementById('hidden-input');
+const statusBar = document.getElementById('status-bar');
+
+const btnConnect = document.getElementById('btn-connect');
+const btnDisconnect = document.getElementById('btn-disconnect');
+const btnClear = document.getElementById('btn-clear');
+const btnRefresh = document.getElementById('btn-refresh');
+const portSelect = document.getElementById('port-select');
+const baudSelect = document.getElementById('baud-select');
+
+// --- WebSocket Event Handlers ---
+
+ws.onopen = () => {
+    statusBar.textContent = "System Ready (WebSocket Connected)";
+};
+
+ws.onclose = () => {
+    statusBar.textContent = "Connection Lost - Please Refresh";
+    statusBar.style.color = "red";
+};
+
+ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+
+    if (msg.type === 'data') {
+        // Append Serial Data
+        termOutput.innerText += msg.content;
+        termWrapper.scrollTop = termWrapper.scrollHeight;
+    }
+    else if (msg.type === 'status') {
+        // Update Status Bar
+        statusBar.textContent = msg.content;
+    }
+    else if (msg.type === 'connection_state') {
+        // Toggle Buttons based on state
+        toggleUI(msg.state);
+    }
+};
+
+// --- UI Interaction ---
+
+function toggleUI(isConnected) {
+    if (isConnected) {
+        btnConnect.style.display = 'none';
+        btnDisconnect.style.display = 'inline-block';
+        portSelect.disabled = true;
+        baudSelect.disabled = true;
+        termWrapper.focus();
+        hiddenInput.focus();
+    } else {
+        btnConnect.style.display = 'inline-block';
+        btnDisconnect.style.display = 'none';
+        portSelect.disabled = false;
+        baudSelect.disabled = false;
+    }
+}
+
+// Button Clicks
+btnConnect.onclick = () => {
+    const port = portSelect.value;
+    const baud = baudSelect.value;
+    ws.send(JSON.stringify({
+        command: "connect",
+        port: port,
+        baud: baud
+    }));
+};
+
+btnDisconnect.onclick = () => {
+    ws.send(JSON.stringify({ command: "disconnect" }));
+};
+
+btnClear.onclick = () => {
+    termOutput.innerText = "";
+};
+
+btnRefresh.onclick = async () => {
+    try {
+        const response = await fetch('/api/ports');
+        const data = await response.json();
+        portSelect.innerHTML = '';
+        data.ports.forEach(port => {
+            const opt = document.createElement('option');
+            opt.value = port;
+            opt.innerText = port;
+            portSelect.appendChild(opt);
+        });
+    } catch (e) {
+        statusBar.textContent = "Error refreshing ports";
+    }
+};
+
+// --- Terminal Emulation Logic ---
+
+// Focus hidden input when clicking terminal area
+termWrapper.addEventListener('click', () => {
+    hiddenInput.focus();
+});
+
+// Capture Typing
+hiddenInput.addEventListener('input', (e) => {
+    if (e.inputType === 'insertText' && e.data) {
+        ws.send(JSON.stringify({
+            command: "send",
+            text: e.data
+        }));
+    }
+    hiddenInput.value = ''; // Reset
+});
+
+// Capture Special Keys (Enter, Backspace)
+hiddenInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        ws.send(JSON.stringify({ command: "send", text: "\r\n" }));
+    }
+    // Note: Backspace handling on local echo vs remote device varies. 
+    // Usually you send ASCII DEL (127) or BS (8).
+    else if (e.key === 'Backspace') {
+        ws.send(JSON.stringify({ command: "send", text: "\b" }));
+    }
+});

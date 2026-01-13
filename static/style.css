@@ -1,0 +1,111 @@
+:root {
+    --bg-color: #1e1e1e;
+    --term-bg: #0d0d0d;
+    --text-color: #33ff33;
+    --control-bg: #2d2d2d;
+    --border-color: #444;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background-color: var(--bg-color);
+    color: #e0e0e0;
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+/* Controls */
+#controls {
+    padding: 10px 15px;
+    background-color: var(--control-bg);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.right {
+    margin-left: auto;
+}
+
+select,
+button {
+    padding: 6px 12px;
+    background: #3a3a3a;
+    border: 1px solid #555;
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #505050;
+}
+
+button.success {
+    background-color: #2e7d32;
+    border-color: #1b5e20;
+}
+
+button.success:hover {
+    background-color: #388e3c;
+}
+
+button.danger {
+    background-color: #c62828;
+    border-color: #b71c1c;
+}
+
+button.danger:hover {
+    background-color: #d32f2f;
+}
+
+/* Status Bar */
+#status-bar {
+    padding: 4px 15px;
+    font-size: 0.85em;
+    background: #252525;
+    color: #888;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Terminal */
+#terminal-wrapper {
+    flex-grow: 1;
+    background-color: var(--term-bg);
+    position: relative;
+    overflow-y: auto;
+    cursor: text;
+}
+
+#terminal-output {
+    padding: 10px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 15px;
+    color: var(--text-color);
+    white-space: pre-wrap;
+    /* Preserve formatting */
+    word-wrap: break-word;
+}
+
+#hidden-input {
+    position: absolute;
+    opacity: 0;
+    top: 0;
+    left: 0;
+    height: 0;
+    width: 0;
+}

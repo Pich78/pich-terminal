@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FastAPI Serial Terminal</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Control Bar -->
+        <div id="controls">
+            <div class="group">
+                <label>Port:</label>
+                <select id="port-select">
+                    {% for port in ports %}
+                    <option value="{{ port }}">{{ port }}</option>
+                    {% endfor %}
+                </select>
+                <button id="btn-refresh">↻</button>
+            </div>
+
+            <div class="group">
+                <label>Baud:</label>
+                <select id="baud-select">
+                    <option value="9600" selected>9600</option>
+                    <option value="115200">115200</option>
+                    <option value="57600">57600</option>
+                    <option value="38400">38400</option>
+                </select>
+            </div>
+
+            <div class="group">
+                <button id="btn-connect" class="success">Connect</button>
+                <button id="btn-disconnect" class="danger" style="display:none;">Disconnect</button>
+            </div>
+
+            <div class="group right">
+                <button id="btn-clear">Clear</button>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div id="status-bar">WebSocket Ready</div>
+
+        <!-- Terminal Output -->
+        <div id="terminal-wrapper">
+            <div id="terminal-output"></div>
+        </div>
+
+        <!-- Hidden input for capturing typing -->
+        <input type="text" id="hidden-input" autocomplete="off">
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+
+</html>
