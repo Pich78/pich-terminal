@@ -21,7 +21,22 @@ class SerialHandler:
         self.loop = None # Reference to the main event loop
 
     def get_ports(self):
-        return [p.device for p in serial.tools.list_ports.comports()]
+        """Returns list of dicts with port device and description."""
+        ports = []
+        for p in serial.tools.list_ports.comports():
+            # Build a verbose description
+            desc_parts = [p.device]
+            if p.description and p.description != p.device:
+                desc_parts.append(p.description)
+            if p.manufacturer:
+                desc_parts.append(f"[{p.manufacturer}]")
+            
+            ports.append({
+                "device": p.device,
+                "description": " - ".join(desc_parts),
+                "hwid": p.hwid or ""
+            })
+        return ports
 
     def connect(self, port, baudrate):
         if self.ser and self.ser.is_open:
@@ -103,6 +118,7 @@ async def get(request: Request):
 
 @app.get("/api/ports")
 async def get_ports():
+    """Returns verbose port information for the dropdown."""
     return {"ports": serial_handler.get_ports()}
 
 @app.websocket("/ws")

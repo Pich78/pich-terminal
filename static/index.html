@@ -17,7 +17,7 @@
                 <label>Port:</label>
                 <select id="port-select">
                     {% for port in ports %}
-                    <option value="{{ port }}">{{ port }}</option>
+                    <option value="{{ port.device }}" title="{{ port.hwid }}">{{ port.description }}</option>
                     {% endfor %}
                 </select>
                 <button id="btn-refresh">↻</button>

@@ -88,8 +88,9 @@ btnRefresh.onclick = async () => {
         portSelect.innerHTML = '';
         data.ports.forEach(port => {
             const opt = document.createElement('option');
-            opt.value = port;
-            opt.innerText = port;
+            opt.value = port.device;
+            opt.innerText = port.description;
+            opt.title = port.hwid; // Show hardware ID on hover
             portSelect.appendChild(opt);
         });
     } catch (e) {
