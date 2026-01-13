@@ -27,6 +27,7 @@ const commandBar = document.getElementById('command-bar');
 
 // Settings state
 let sendMode = 'direct'; // 'command' or 'direct'
+let localEcho = false; // Local echo off by default (for devices that echo)
 
 // Initialize UI on page load
 document.addEventListener('DOMContentLoaded', async () => {
@@ -76,6 +77,13 @@ function updateSendMode(mode) {
 document.querySelectorAll('input[name="send-mode"]').forEach(radio => {
     radio.addEventListener('change', (e) => {
         updateSendMode(e.target.value);
+    });
+});
+
+// Listen for local echo changes
+document.querySelectorAll('input[name="local-echo"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+        localEcho = e.target.value === 'on';
     });
 });
 
@@ -188,7 +196,9 @@ termWrapper.addEventListener('click', () => {
 hiddenInput.addEventListener('input', (e) => {
     if (sendMode === 'direct' && e.inputType === 'insertText' && e.data) {
         // Local echo - show typed character in terminal (sent - green)
-        appendToTerminal(e.data, 'sent');
+        if (localEcho) {
+            appendToTerminal(e.data, 'sent');
+        }
 
         ws.send(JSON.stringify({
             command: "send",
@@ -203,7 +213,9 @@ hiddenInput.addEventListener('keydown', (e) => {
     if (sendMode === 'direct') {
         if (e.key === 'Enter') {
             // Local echo - show newline in terminal (sent - green)
-            appendToTerminal('\n', 'sent');
+            if (localEcho) {
+                appendToTerminal('\n', 'sent');
+            }
 
             const lineEnding = lineEndingSelect.value;
             ws.send(JSON.stringify({ command: "send", text: lineEnding }));
@@ -211,15 +223,17 @@ hiddenInput.addEventListener('keydown', (e) => {
         // Note: Backspace handling on local echo vs remote device varies. 
         // Usually you send ASCII DEL (127) or BS (8).
         else if (e.key === 'Backspace') {
-            // Remove last character from terminal (find last text node)
-            const lastChild = termOutput.lastChild;
-            if (lastChild && lastChild.textContent) {
-                lastChild.textContent = lastChild.textContent.slice(0, -1);
-                if (lastChild.textContent === '') {
-                    termOutput.removeChild(lastChild);
+            // Remove last character from terminal (find last text node) - only if local echo
+            if (localEcho) {
+                const lastChild = termOutput.lastChild;
+                if (lastChild && lastChild.textContent) {
+                    lastChild.textContent = lastChild.textContent.slice(0, -1);
+                    if (lastChild.textContent === '') {
+                        termOutput.removeChild(lastChild);
+                    }
                 }
+                termWrapper.scrollTop = termWrapper.scrollHeight;
             }
-            termWrapper.scrollTop = termWrapper.scrollHeight;
 
             ws.send(JSON.stringify({ command: "send", text: "\b" }));
         }
@@ -232,8 +246,10 @@ function sendCommand() {
     const text = commandInput.value;
     if (text) {
         const lineEnding = lineEndingSelect.value;
-        // Show sent command in terminal (sent - green)
-        appendToTerminal(text + '\n', 'sent');
+        // Show sent command in terminal (sent - green) - only if local echo
+        if (localEcho) {
+            appendToTerminal(text + '\n', 'sent');
+        }
 
         ws.send(JSON.stringify({
             command: "send",
