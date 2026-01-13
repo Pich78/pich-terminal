@@ -196,7 +196,11 @@ async def websocket_endpoint(websocket: WebSocket):
 
             elif command == "send":
                 text = data.get("text")
-                serial_handler.write(text)
+                # Convert escape sequences (HTML sends literal strings like \\n)
+                if text:
+                    text = text.replace('\\r\\n', '\r\n').replace('\\n', '\n').replace('\\r', '\r').replace('\\b', '\b')
+                    serial_handler.write(text)
 
     except WebSocketDisconnect:
-        manager.disconnect()
+        if websocket in manager.active_connections:
+            manager.disconnect(websocket)
