@@ -26,7 +26,12 @@ const sidebarOverlay = document.getElementById('sidebar-overlay');
 const commandBar = document.getElementById('command-bar');
 
 // Settings state
-let sendMode = 'command'; // 'command' or 'direct'
+let sendMode = 'direct'; // 'command' or 'direct'
+
+// Initialize UI based on default send mode
+document.addEventListener('DOMContentLoaded', () => {
+    updateSendMode(sendMode);
+});
 
 // --- Sidebar Logic ---
 
