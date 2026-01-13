@@ -138,8 +138,8 @@ ws.onmessage = (event) => {
     const msg = JSON.parse(event.data);
 
     if (msg.type === 'data') {
-        // Append Serial Data (received - yellow)
-        appendToTerminal(msg.content, 'received');
+        // Append Serial Data with ANSI parsing
+        appendToTerminal(msg.content);
     }
     else if (msg.type === 'status') {
         // Update Status Bar
@@ -151,13 +151,122 @@ ws.onmessage = (event) => {
     }
 };
 
-// Helper function to append colored text to terminal
-function appendToTerminal(text, type) {
+// --- ANSI Escape Code Parser ---
+
+// Current ANSI state
+let ansiState = {
+    bold: false,
+    dim: false,
+    italic: false,
+    underline: false,
+    blink: false,
+    reverse: false,
+    hidden: false,
+    strikethrough: false,
+    fgColor: null,
+    bgColor: null
+};
+
+// ANSI color map
+const ansiColors = {
+    30: 'black', 31: 'red', 32: 'green', 33: 'yellow',
+    34: 'blue', 35: 'magenta', 36: 'cyan', 37: 'white',
+    90: 'bright-black', 91: 'bright-red', 92: 'bright-green', 93: 'bright-yellow',
+    94: 'bright-blue', 95: 'bright-magenta', 96: 'bright-cyan', 97: 'bright-white'
+};
+
+const ansiBgColors = {
+    40: 'black', 41: 'red', 42: 'green', 43: 'yellow',
+    44: 'blue', 45: 'magenta', 46: 'cyan', 47: 'white',
+    100: 'bright-black', 101: 'bright-red', 102: 'bright-green', 103: 'bright-yellow',
+    104: 'bright-blue', 105: 'bright-magenta', 106: 'bright-cyan', 107: 'bright-white'
+};
+
+function parseAnsiCode(code) {
+    const num = parseInt(code, 10);
+
+    if (num === 0) {
+        // Reset all
+        ansiState = {
+            bold: false, dim: false, italic: false, underline: false,
+            blink: false, reverse: false, hidden: false, strikethrough: false,
+            fgColor: null, bgColor: null
+        };
+    } else if (num === 1) ansiState.bold = true;
+    else if (num === 2) ansiState.dim = true;
+    else if (num === 3) ansiState.italic = true;
+    else if (num === 4) ansiState.underline = true;
+    else if (num === 5) ansiState.blink = true;
+    else if (num === 7) ansiState.reverse = true;
+    else if (num === 8) ansiState.hidden = true;
+    else if (num === 9) ansiState.strikethrough = true;
+    else if (num === 22) { ansiState.bold = false; ansiState.dim = false; }
+    else if (num === 23) ansiState.italic = false;
+    else if (num === 24) ansiState.underline = false;
+    else if (num === 25) ansiState.blink = false;
+    else if (num === 27) ansiState.reverse = false;
+    else if (num === 28) ansiState.hidden = false;
+    else if (num === 29) ansiState.strikethrough = false;
+    else if (num === 39) ansiState.fgColor = null;
+    else if (num === 49) ansiState.bgColor = null;
+    else if (ansiColors[num]) ansiState.fgColor = ansiColors[num];
+    else if (ansiBgColors[num]) ansiState.bgColor = ansiBgColors[num];
+}
+
+function getAnsiClasses() {
+    const classes = [];
+    if (ansiState.bold) classes.push('ansi-bold');
+    if (ansiState.dim) classes.push('ansi-dim');
+    if (ansiState.italic) classes.push('ansi-italic');
+    if (ansiState.underline) classes.push('ansi-underline');
+    if (ansiState.blink) classes.push('ansi-blink');
+    if (ansiState.reverse) classes.push('ansi-reverse');
+    if (ansiState.hidden) classes.push('ansi-hidden');
+    if (ansiState.strikethrough) classes.push('ansi-strikethrough');
+    if (ansiState.fgColor) classes.push('ansi-fg-' + ansiState.fgColor);
+    if (ansiState.bgColor) classes.push('ansi-bg-' + ansiState.bgColor);
+    return classes.join(' ');
+}
+
+// Parse text with ANSI codes and append to terminal
+function appendToTerminal(text) {
+    // Regex to match ANSI escape sequences: ESC[ ... m
+    const ansiRegex = /\x1b\[([0-9;]*)m/g;
+
+    let lastIndex = 0;
+    let match;
+
+    while ((match = ansiRegex.exec(text)) !== null) {
+        // Append text before this escape sequence
+        if (match.index > lastIndex) {
+            const textBefore = text.substring(lastIndex, match.index);
+            appendSpan(textBefore);
+        }
+
+        // Parse the ANSI codes
+        const codes = match[1].split(';');
+        for (const code of codes) {
+            if (code !== '') parseAnsiCode(code);
+        }
+
+        lastIndex = ansiRegex.lastIndex;
+    }
+
+    // Append remaining text after last escape sequence
+    if (lastIndex < text.length) {
+        appendSpan(text.substring(lastIndex));
+    }
+
+    termWrapper.scrollTop = termWrapper.scrollHeight;
+}
+
+function appendSpan(text) {
+    if (!text) return;
     const span = document.createElement('span');
-    span.className = type === 'sent' ? 'term-sent' : 'term-received';
+    const classes = getAnsiClasses();
+    if (classes) span.className = classes;
     span.textContent = text;
     termOutput.appendChild(span);
-    termWrapper.scrollTop = termWrapper.scrollHeight;
 }
 
 // --- UI Interaction ---
@@ -236,9 +345,9 @@ termWrapper.addEventListener('click', () => {
 // Capture Typing (Direct Mode)
 hiddenInput.addEventListener('input', (e) => {
     if (sendMode === 'direct' && e.inputType === 'insertText' && e.data) {
-        // Local echo - show typed character in terminal (sent - green)
+        // Local echo - show typed character in terminal
         if (localEcho) {
-            appendToTerminal(e.data, 'sent');
+            appendToTerminal(e.data);
         }
 
         ws.send(JSON.stringify({
@@ -253,9 +362,9 @@ hiddenInput.addEventListener('input', (e) => {
 hiddenInput.addEventListener('keydown', (e) => {
     if (sendMode === 'direct') {
         if (e.key === 'Enter') {
-            // Local echo - show newline in terminal (sent - green)
+            // Local echo - show newline in terminal
             if (localEcho) {
-                appendToTerminal('\n', 'sent');
+                appendToTerminal('\n');
             }
 
             const lineEnding = lineEndingSelect.value;
@@ -287,9 +396,9 @@ function sendCommand() {
     const text = commandInput.value;
     if (text) {
         const lineEnding = lineEndingSelect.value;
-        // Show sent command in terminal (sent - green) - only if local echo
+        // Show sent command in terminal - only if local echo
         if (localEcho) {
-            appendToTerminal(text + '\n', 'sent');
+            appendToTerminal(text + '\n');
         }
 
         ws.send(JSON.stringify({

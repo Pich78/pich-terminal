@@ -1,7 +1,8 @@
 :root {
     --bg-color: #1e1e1e;
     --term-bg: #0d0d0d;
-    --text-color: #33ff33;
+    --text-color: #e0e0e0;
+    /* White/light gray for terminal */
     --control-bg: #2d2d2d;
     --border-color: #444;
 }
@@ -101,15 +102,142 @@ button.danger:hover {
     word-wrap: break-word;
 }
 
-/* Terminal text colors */
-.term-sent {
-    color: #33ff33;
-    /* Green for sent text */
+/* Terminal text colors - ANSI basic colors */
+.ansi-bold {
+    font-weight: bold;
 }
 
-.term-received {
-    color: #ffcc00;
-    /* Yellow for received text */
+.ansi-dim {
+    opacity: 0.5;
+}
+
+.ansi-italic {
+    font-style: italic;
+}
+
+.ansi-underline {
+    text-decoration: underline;
+}
+
+.ansi-blink {
+    animation: blink 1s step-end infinite;
+}
+
+.ansi-reverse {
+    filter: invert(1);
+}
+
+.ansi-hidden {
+    visibility: hidden;
+}
+
+.ansi-strikethrough {
+    text-decoration: line-through;
+}
+
+/* ANSI foreground colors */
+.ansi-fg-black {
+    color: #000000;
+}
+
+.ansi-fg-red {
+    color: #cc0000;
+}
+
+.ansi-fg-green {
+    color: #00cc00;
+}
+
+.ansi-fg-yellow {
+    color: #cccc00;
+}
+
+.ansi-fg-blue {
+    color: #0000cc;
+}
+
+.ansi-fg-magenta {
+    color: #cc00cc;
+}
+
+.ansi-fg-cyan {
+    color: #00cccc;
+}
+
+.ansi-fg-white {
+    color: #cccccc;
+}
+
+/* ANSI bright foreground colors */
+.ansi-fg-bright-black {
+    color: #666666;
+}
+
+.ansi-fg-bright-red {
+    color: #ff0000;
+}
+
+.ansi-fg-bright-green {
+    color: #00ff00;
+}
+
+.ansi-fg-bright-yellow {
+    color: #ffff00;
+}
+
+.ansi-fg-bright-blue {
+    color: #0000ff;
+}
+
+.ansi-fg-bright-magenta {
+    color: #ff00ff;
+}
+
+.ansi-fg-bright-cyan {
+    color: #00ffff;
+}
+
+.ansi-fg-bright-white {
+    color: #ffffff;
+}
+
+/* ANSI background colors */
+.ansi-bg-black {
+    background-color: #000000;
+}
+
+.ansi-bg-red {
+    background-color: #cc0000;
+}
+
+.ansi-bg-green {
+    background-color: #00cc00;
+}
+
+.ansi-bg-yellow {
+    background-color: #cccc00;
+}
+
+.ansi-bg-blue {
+    background-color: #0000cc;
+}
+
+.ansi-bg-magenta {
+    background-color: #cc00cc;
+}
+
+.ansi-bg-cyan {
+    background-color: #00cccc;
+}
+
+.ansi-bg-white {
+    background-color: #cccccc;
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
 }
 
 #hidden-input {
