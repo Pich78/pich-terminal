@@ -18,6 +18,50 @@ const baudSelect = document.getElementById('baud-select');
 const commandInput = document.getElementById('command-input');
 const lineEndingSelect = document.getElementById('line-ending');
 
+// Sidebar elements
+const btnMenu = document.getElementById('btn-menu');
+const btnCloseSidebar = document.getElementById('btn-close-sidebar');
+const settingsSidebar = document.getElementById('settings-sidebar');
+const sidebarOverlay = document.getElementById('sidebar-overlay');
+const commandBar = document.getElementById('command-bar');
+
+// Settings state
+let sendMode = 'command'; // 'command' or 'direct'
+
+// --- Sidebar Logic ---
+
+function openSidebar() {
+    settingsSidebar.classList.remove('hidden');
+    sidebarOverlay.classList.remove('hidden');
+}
+
+function closeSidebar() {
+    settingsSidebar.classList.add('hidden');
+    sidebarOverlay.classList.add('hidden');
+}
+
+btnMenu.onclick = openSidebar;
+btnCloseSidebar.onclick = closeSidebar;
+sidebarOverlay.onclick = closeSidebar;
+
+// --- Send Mode Logic ---
+
+function updateSendMode(mode) {
+    sendMode = mode;
+    if (mode === 'command') {
+        commandBar.style.display = 'flex';
+    } else {
+        commandBar.style.display = 'none';
+    }
+}
+
+// Listen for send mode changes
+document.querySelectorAll('input[name="send-mode"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+        updateSendMode(e.target.value);
+    });
+});
+
 // --- WebSocket Event Handlers ---
 
 ws.onopen = () => {
@@ -55,8 +99,13 @@ function toggleUI(isConnected) {
         btnDisconnect.style.display = 'inline-block';
         portSelect.disabled = true;
         baudSelect.disabled = true;
-        termWrapper.focus();
-        hiddenInput.focus();
+        // Focus appropriate input based on mode
+        if (sendMode === 'direct') {
+            termWrapper.focus();
+            hiddenInput.focus();
+        } else {
+            commandInput.focus();
+        }
     } else {
         btnConnect.style.display = 'inline-block';
         btnDisconnect.style.display = 'none';
@@ -101,16 +150,18 @@ btnRefresh.onclick = async () => {
     }
 };
 
-// --- Terminal Emulation Logic ---
+// --- Terminal Emulation Logic (Direct Mode) ---
 
-// Focus hidden input when clicking terminal area
+// Focus hidden input when clicking terminal area (for direct mode)
 termWrapper.addEventListener('click', () => {
-    hiddenInput.focus();
+    if (sendMode === 'direct') {
+        hiddenInput.focus();
+    }
 });
 
-// Capture Typing
+// Capture Typing (Direct Mode)
 hiddenInput.addEventListener('input', (e) => {
-    if (e.inputType === 'insertText' && e.data) {
+    if (sendMode === 'direct' && e.inputType === 'insertText' && e.data) {
         ws.send(JSON.stringify({
             command: "send",
             text: e.data
@@ -119,19 +170,22 @@ hiddenInput.addEventListener('input', (e) => {
     hiddenInput.value = ''; // Reset
 });
 
-// Capture Special Keys (Enter, Backspace)
+// Capture Special Keys in Direct Mode (Enter, Backspace)
 hiddenInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-        ws.send(JSON.stringify({ command: "send", text: "\r\n" }));
-    }
-    // Note: Backspace handling on local echo vs remote device varies. 
-    // Usually you send ASCII DEL (127) or BS (8).
-    else if (e.key === 'Backspace') {
-        ws.send(JSON.stringify({ command: "send", text: "\b" }));
+    if (sendMode === 'direct') {
+        if (e.key === 'Enter') {
+            const lineEnding = lineEndingSelect.value;
+            ws.send(JSON.stringify({ command: "send", text: lineEnding }));
+        }
+        // Note: Backspace handling on local echo vs remote device varies. 
+        // Usually you send ASCII DEL (127) or BS (8).
+        else if (e.key === 'Backspace') {
+            ws.send(JSON.stringify({ command: "send", text: "\b" }));
+        }
     }
 });
 
-// --- Command Input Bar Logic ---
+// --- Command Input Bar Logic (Command Mode) ---
 
 function sendCommand() {
     const text = commandInput.value;

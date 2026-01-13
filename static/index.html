@@ -11,6 +11,44 @@
 <body>
 
     <div class="app-container">
+        <!-- Hamburger Menu Button -->
+        <button id="btn-menu" class="hamburger-btn">☰</button>
+
+        <!-- Settings Sidebar -->
+        <div id="settings-sidebar" class="sidebar hidden">
+            <div class="sidebar-header">
+                <h3>Settings</h3>
+                <button id="btn-close-sidebar" class="close-btn">×</button>
+            </div>
+
+            <div class="setting-group">
+                <label>Line Termination</label>
+                <select id="line-ending">
+                    <option value="\r\n">CR+LF (Windows)</option>
+                    <option value="\n">LF (Linux/Mac)</option>
+                    <option value="\r">CR</option>
+                    <option value="">None</option>
+                </select>
+            </div>
+
+            <div class="setting-group">
+                <label>Send Mode</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="send-mode" value="command" checked>
+                        <span>Command (Send button)</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="send-mode" value="direct">
+                        <span>Direct (char-by-char)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlay for closing sidebar -->
+        <div id="sidebar-overlay" class="overlay hidden"></div>
+
         <!-- Control Bar -->
         <div id="controls">
             <div class="group">
@@ -51,19 +89,13 @@
             <div id="terminal-output"></div>
         </div>
 
-        <!-- Command Input Bar -->
+        <!-- Command Input Bar (visible in "command" mode) -->
         <div id="command-bar">
             <input type="text" id="command-input" placeholder="Type command here..." autocomplete="off">
-            <select id="line-ending">
-                <option value="\r\n">CR+LF</option>
-                <option value="\n">LF</option>
-                <option value="\r">CR</option>
-                <option value="">None</option>
-            </select>
             <button id="btn-send" class="success">Send</button>
         </div>
 
-        <!-- Hidden input for capturing typing -->
+        <!-- Hidden input for capturing typing in "direct" mode -->
         <input type="text" id="hidden-input" autocomplete="off">
     </div>
 
