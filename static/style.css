@@ -109,3 +109,37 @@ button.danger:hover {
     height: 0;
     width: 0;
 }
+
+/* Command Input Bar */
+#command-bar {
+    display: flex;
+    padding: 10px 15px;
+    background-color: var(--control-bg);
+    border-top: 1px solid var(--border-color);
+    gap: 10px;
+    align-items: center;
+}
+
+#command-input {
+    flex-grow: 1;
+    padding: 8px 12px;
+    background: var(--term-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 14px;
+    border-radius: 4px;
+}
+
+#command-input:focus {
+    outline: none;
+    border-color: #33ff33;
+}
+
+#command-input::placeholder {
+    color: #666;
+}
+
+#line-ending {
+    width: 80px;
+}

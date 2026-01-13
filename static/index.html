@@ -51,6 +51,18 @@
             <div id="terminal-output"></div>
         </div>
 
+        <!-- Command Input Bar -->
+        <div id="command-bar">
+            <input type="text" id="command-input" placeholder="Type command here..." autocomplete="off">
+            <select id="line-ending">
+                <option value="\r\n">CR+LF</option>
+                <option value="\n">LF</option>
+                <option value="\r">CR</option>
+                <option value="">None</option>
+            </select>
+            <button id="btn-send" class="success">Send</button>
+        </div>
+
         <!-- Hidden input for capturing typing -->
         <input type="text" id="hidden-input" autocomplete="off">
     </div>

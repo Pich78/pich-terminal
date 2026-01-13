@@ -12,8 +12,11 @@ const btnConnect = document.getElementById('btn-connect');
 const btnDisconnect = document.getElementById('btn-disconnect');
 const btnClear = document.getElementById('btn-clear');
 const btnRefresh = document.getElementById('btn-refresh');
+const btnSend = document.getElementById('btn-send');
 const portSelect = document.getElementById('port-select');
 const baudSelect = document.getElementById('baud-select');
+const commandInput = document.getElementById('command-input');
+const lineEndingSelect = document.getElementById('line-ending');
 
 // --- WebSocket Event Handlers ---
 
@@ -125,5 +128,30 @@ hiddenInput.addEventListener('keydown', (e) => {
     // Usually you send ASCII DEL (127) or BS (8).
     else if (e.key === 'Backspace') {
         ws.send(JSON.stringify({ command: "send", text: "\b" }));
+    }
+});
+
+// --- Command Input Bar Logic ---
+
+function sendCommand() {
+    const text = commandInput.value;
+    if (text) {
+        const lineEnding = lineEndingSelect.value;
+        ws.send(JSON.stringify({
+            command: "send",
+            text: text + lineEnding
+        }));
+        commandInput.value = ''; // Clear input after sending
+    }
+}
+
+// Send button click
+btnSend.onclick = sendCommand;
+
+// Enter key in command input
+commandInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        sendCommand();
     }
 });
