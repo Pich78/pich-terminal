@@ -62,6 +62,42 @@ btnMenu.onclick = openSidebar;
 btnCloseSidebar.onclick = closeSidebar;
 sidebarOverlay.onclick = closeSidebar;
 
+// --- Download Session Logic ---
+
+const btnDownloadSession = document.getElementById('btn-download-session');
+
+btnDownloadSession.onclick = () => {
+    // Get all text content from terminal
+    const sessionText = termOutput.textContent || termOutput.innerText;
+
+    // Create blob and download link
+    const blob = new Blob([sessionText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+
+    // Generate filename with timestamp
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    a.href = url;
+    a.download = `session_${timestamp}.log`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    closeSidebar();
+};
+
+// --- Collapsible Settings Logic ---
+
+const btnToggleSettings = document.getElementById('btn-toggle-settings');
+const settingsContent = document.getElementById('settings-content');
+const chevron = btnToggleSettings.querySelector('.chevron');
+
+btnToggleSettings.onclick = () => {
+    settingsContent.classList.toggle('collapsed');
+    chevron.classList.toggle('collapsed');
+};
+
 // --- Send Mode Logic ---
 
 function updateSendMode(mode) {

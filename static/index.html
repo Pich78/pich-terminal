@@ -17,45 +17,61 @@
         <!-- Settings Sidebar -->
         <div id="settings-sidebar" class="sidebar hidden">
             <div class="sidebar-header">
-                <h3>Settings</h3>
+                <h3>Menu</h3>
                 <button id="btn-close-sidebar" class="close-btn">×</button>
             </div>
 
-            <div class="setting-group">
-                <label>Line Termination</label>
-                <select id="line-ending">
-                    <option value="\r\n">CR+LF (Windows)</option>
-                    <option value="\n" selected>LF (Linux/Mac)</option>
-                    <option value="\r">CR</option>
-                    <option value="">None</option>
-                </select>
+            <!-- Download Session Button -->
+            <div class="menu-item">
+                <button id="btn-download-session" class="menu-button">
+                    📥 Download Session
+                </button>
             </div>
 
-            <div class="setting-group">
-                <label>Send Mode</label>
-                <div class="radio-group">
-                    <label class="radio-label">
-                        <input type="radio" name="send-mode" value="command">
-                        <span>Command (Send button)</span>
-                    </label>
-                    <label class="radio-label">
-                        <input type="radio" name="send-mode" value="direct" checked>
-                        <span>Direct (char-by-char)</span>
-                    </label>
-                </div>
-            </div>
+            <!-- Collapsible Settings Section -->
+            <div class="menu-section">
+                <button id="btn-toggle-settings" class="menu-section-header">
+                    <span>⚙️ Settings</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div id="settings-content" class="menu-section-content">
+                    <div class="setting-group">
+                        <label>Line Termination</label>
+                        <select id="line-ending">
+                            <option value="\r\n">CR+LF (Windows)</option>
+                            <option value="\n" selected>LF (Linux/Mac)</option>
+                            <option value="\r">CR</option>
+                            <option value="">None</option>
+                        </select>
+                    </div>
 
-            <div class="setting-group">
-                <label>Local Echo</label>
-                <div class="radio-group">
-                    <label class="radio-label">
-                        <input type="radio" name="local-echo" value="on">
-                        <span>On (show what you type)</span>
-                    </label>
-                    <label class="radio-label">
-                        <input type="radio" name="local-echo" value="off" checked>
-                        <span>Off (for devices with echo)</span>
-                    </label>
+                    <div class="setting-group">
+                        <label>Send Mode</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="send-mode" value="command">
+                                <span>Command (Send button)</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="send-mode" value="direct" checked>
+                                <span>Direct (char-by-char)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Local Echo</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="local-echo" value="on">
+                                <span>On (show what you type)</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="local-echo" value="off" checked>
+                                <span>Off (for devices with echo)</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
