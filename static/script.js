@@ -28,9 +28,21 @@ const commandBar = document.getElementById('command-bar');
 // Settings state
 let sendMode = 'direct'; // 'command' or 'direct'
 
-// Initialize UI based on default send mode
-document.addEventListener('DOMContentLoaded', () => {
+// Initialize UI on page load
+document.addEventListener('DOMContentLoaded', async () => {
     updateSendMode(sendMode);
+
+    // Sync connection state with Python backend
+    try {
+        const response = await fetch('/api/status');
+        const status = await response.json();
+        if (status.connected) {
+            toggleUI(true);
+            statusBar.textContent = `Connected to ${status.port}`;
+        }
+    } catch (e) {
+        console.error('Failed to sync connection state:', e);
+    }
 });
 
 // --- Sidebar Logic ---

@@ -5,7 +5,8 @@ import serial.tools.list_ports
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from threading import Thread
+from threading import Thread, Event
+import time
 
 app = FastAPI()
 
@@ -19,6 +20,8 @@ class SerialHandler:
         self.ser = None
         self.is_reading = False
         self.loop = None  # Reference to the main event loop
+        self.read_thread = None
+        self.stop_event = Event()
 
     def set_loop(self, loop):
         """Set the event loop reference from the main async context."""
@@ -43,50 +46,85 @@ class SerialHandler:
         return ports
 
     def connect(self, port, baudrate):
-        if self.ser and self.ser.is_open:
-            self.ser.close()
+        # Stop any existing read thread first
+        self._stop_reading()
+        
+        # Close existing connection
+        if self.ser:
+            try:
+                if self.ser.is_open:
+                    self.ser.close()
+            except:
+                pass
+            self.ser = None
         
         try:
             self.ser = serial.Serial(port, baudrate, timeout=0.1)
             self.is_reading = True
+            self.stop_event.clear()
             
             # Start background thread for reading
-            t = Thread(target=self.read_serial_data, daemon=True)
-            t.start()
+            self.read_thread = Thread(target=self.read_serial_data, daemon=True)
+            self.read_thread.start()
             return True, f"Connected to {port}"
         except Exception as e:
             return False, str(e)
 
-    def disconnect(self):
+    def _stop_reading(self):
+        """Stop the reading thread and wait for it to finish."""
         self.is_reading = False
-        if self.ser and self.ser.is_open:
-            self.ser.close()
+        self.stop_event.set()
+        if self.read_thread and self.read_thread.is_alive():
+            self.read_thread.join(timeout=1.0)  # Wait up to 1 second
+        self.read_thread = None
+
+    def disconnect(self):
+        self._stop_reading()
+        if self.ser:
+            try:
+                if self.ser.is_open:
+                    self.ser.close()
+            except:
+                pass
+            self.ser = None
         return "Disconnected"
 
     def write(self, data):
         if self.ser and self.ser.is_open:
             try:
                 self.ser.write(data.encode('utf-8'))
+            except OSError:
+                pass  # Handle invalid handle gracefully
             except Exception as e:
                 print(f"Write error: {e}")
 
     def read_serial_data(self):
         """ Runs in a separate thread to avoid blocking FastAPI """
-        while self.is_reading and self.ser and self.ser.is_open:
+        while self.is_reading and not self.stop_event.is_set():
             try:
+                # Check if serial port is still valid
+                if not self.ser or not self.ser.is_open:
+                    break
+                    
                 if self.ser.in_waiting > 0:
                     data = self.ser.read(self.ser.in_waiting).decode('utf-8', errors='replace')
                     # Send data to all connected websockets via the main async loop
                     if data and self.loop:
                         asyncio.run_coroutine_threadsafe(manager.broadcast(data), self.loop)
+            except OSError:
+                # Handle invalid handle - port was closed
+                break
             except Exception as e:
                 print(f"Read Error: {e}")
-                self.is_reading = False
                 break
             
             # Sleep briefly to reduce CPU usage
-            import time
             time.sleep(0.01)
+
+    @property
+    def is_connected(self):
+        """Returns True if serial port is connected and open."""
+        return self.ser is not None and self.ser.is_open
 
 # --- WebSocket Manager ---
 class ConnectionManager:
@@ -123,6 +161,14 @@ async def get(request: Request):
 async def get_ports():
     """Returns verbose port information for the dropdown."""
     return {"ports": serial_handler.get_ports()}
+
+@app.get("/api/status")
+async def get_status():
+    """Returns current connection status."""
+    return {
+        "connected": serial_handler.is_connected,
+        "port": serial_handler.ser.port if serial_handler.is_connected else None
+    }
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
