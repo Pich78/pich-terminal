@@ -18,7 +18,11 @@ class SerialHandler:
     def __init__(self):
         self.ser = None
         self.is_reading = False
-        self.loop = None # Reference to the main event loop
+        self.loop = None  # Reference to the main event loop
+
+    def set_loop(self, loop):
+        """Set the event loop reference from the main async context."""
+        self.loop = loop
 
     def get_ports(self):
         """Returns list of dicts with port device and description."""
@@ -45,7 +49,6 @@ class SerialHandler:
         try:
             self.ser = serial.Serial(port, baudrate, timeout=0.1)
             self.is_reading = True
-            self.loop = asyncio.get_event_loop()
             
             # Start background thread for reading
             t = Thread(target=self.read_serial_data, daemon=True)
@@ -74,7 +77,7 @@ class SerialHandler:
                 if self.ser.in_waiting > 0:
                     data = self.ser.read(self.ser.in_waiting).decode('utf-8', errors='replace')
                     # Send data to all connected websockets via the main async loop
-                    if data:
+                    if data and self.loop:
                         asyncio.run_coroutine_threadsafe(manager.broadcast(data), self.loop)
             except Exception as e:
                 print(f"Read Error: {e}")
@@ -124,6 +127,8 @@ async def get_ports():
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
+    # Set the event loop for the serial handler to use for broadcasting
+    serial_handler.set_loop(asyncio.get_running_loop())
     try:
         while True:
             # Wait for commands from the frontend
