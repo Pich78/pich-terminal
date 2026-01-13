@@ -222,9 +222,14 @@ btnRefresh.onclick = async () => {
 // --- Terminal Emulation Logic (Direct Mode) ---
 
 // Focus hidden input when clicking terminal area (for direct mode)
+// But only if user is not selecting text
 termWrapper.addEventListener('click', () => {
     if (sendMode === 'direct') {
-        hiddenInput.focus();
+        // Don't steal focus if user is selecting text
+        const selection = window.getSelection();
+        if (!selection || selection.toString().length === 0) {
+            hiddenInput.focus();
+        }
     }
 });
 
