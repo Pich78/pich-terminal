@@ -162,6 +162,10 @@ termWrapper.addEventListener('click', () => {
 // Capture Typing (Direct Mode)
 hiddenInput.addEventListener('input', (e) => {
     if (sendMode === 'direct' && e.inputType === 'insertText' && e.data) {
+        // Local echo - show typed character in terminal
+        termOutput.innerText += e.data;
+        termWrapper.scrollTop = termWrapper.scrollHeight;
+
         ws.send(JSON.stringify({
             command: "send",
             text: e.data
@@ -174,12 +178,20 @@ hiddenInput.addEventListener('input', (e) => {
 hiddenInput.addEventListener('keydown', (e) => {
     if (sendMode === 'direct') {
         if (e.key === 'Enter') {
+            // Local echo - show newline in terminal
+            termOutput.innerText += '\n';
+            termWrapper.scrollTop = termWrapper.scrollHeight;
+
             const lineEnding = lineEndingSelect.value;
             ws.send(JSON.stringify({ command: "send", text: lineEnding }));
         }
         // Note: Backspace handling on local echo vs remote device varies. 
         // Usually you send ASCII DEL (127) or BS (8).
         else if (e.key === 'Backspace') {
+            // Local echo - remove last character from terminal
+            termOutput.innerText = termOutput.innerText.slice(0, -1);
+            termWrapper.scrollTop = termWrapper.scrollHeight;
+
             ws.send(JSON.stringify({ command: "send", text: "\b" }));
         }
     }
